@@ -38,6 +38,11 @@ jobs:
         id: cooldown
         run: python3 scripts/check_refresh_cooldown.py
 
+      - uses: actions/setup-node@v5
+        if: steps.cooldown.outputs.collect == 'true'
+        with:
+          node-version-file: '.node-version'
+
       - name: Set up Python
         if: steps.cooldown.outputs.collect == 'true'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0

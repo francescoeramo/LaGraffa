@@ -1,0 +1,7 @@
+{
+  "name": "lagraffa",
+  "private": true,
+  "engines": {
+    "node": "26.x"
+  }
+}
