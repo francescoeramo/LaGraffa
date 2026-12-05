@@ -64,6 +64,7 @@ jobs:
           node tests/test_api.js
           node tests/test_refresh.js
           node tests/test_refresh_ui.js
+          node tests/test_sw_and_lazy.js
 
       - name: Fetch RSS and generate news.js
         if: steps.cooldown.outputs.collect == 'true'

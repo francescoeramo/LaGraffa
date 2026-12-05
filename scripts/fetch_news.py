@@ -793,7 +793,6 @@ def generate_news_js(buckets, ts, meta):
             lines.append(f"    title: {js_string(item['title'])},")
             lines.append(f"    summary: {js_string(item['summary'])},")
             lines.append(f"    preview: {js_string(item['preview'])},")
-            lines.append(f"    body: {js_string(item['body'])},")
             lines.append(f"    body_hash: {js_string(body_hash)},")
             lines.append(f"    reading_time: {reading_time},")
             lines.append(f"    is_analysis: {'true' if is_analysis else 'false'},")

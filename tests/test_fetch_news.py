@@ -248,11 +248,12 @@ class FetchNewsTests(unittest.TestCase):
         self.assertEqual(parsed['articles'][0]['categories'], item['categories'])
         js = fetch_news.generate_news_js({'politica-italiana': [dict(item, time='ora')]}, 123, {})
         self.assertIn('categories: ["politica-italiana", "geopolitica"]', js)
+        self.assertIn('preview: "Anteprima"', js)
         self.assertIn('body_hash:', js)
         self.assertIn('reading_time:', js)
         self.assertIn('is_analysis:', js)
         self.assertIn('related_sources:', js)
-        self.assertIn('body: "Corpo"', js)
+        self.assertNotIn('body:', js)
 
     def test_reading_time_body_hash_and_analysis_helpers(self):
         self.assertEqual(fetch_news.compute_reading_time("parola " * 50), 1)

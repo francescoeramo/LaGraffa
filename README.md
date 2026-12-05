@@ -12,13 +12,13 @@ La selezione comprende testate italiane e internazionali. Per ampliare la copert
 
 ## Funzioni
 
-- sezioni Italia, Mondo, Conflitti, Tecnologia ed Economia;
-- notizie trasversali visibili in più sezioni pertinenti, senza duplicati nella panoramica;
+- categorie Italia, Mondo, Conflitti, Tecnologia ed Economia, oltre alle raccolte locali Preferiti e Leggi dopo;
+- notizie trasversali visibili in più sezioni pertinenti, senza duplicati nella panoramica, e segnalazione di altre testate sullo stesso tema;
 - ricerca testuale, filtro per fonte e ordinamento per data o rilevanza;
-- preferiti, articoli letti e coda “Leggi dopo” salvati solo nel browser;
-- indicatore dell’ultimo aggiornamento e avviso quando i dati diventano obsoleti;
-- link diretti e condivisibili alle singole notizie;
-- anteprime compatte di 4-5 righe nella home e testo esteso solo nel lettore aperto con un clic;
+- preferiti, articoli letti, coda “Leggi dopo” e preferenze del lettore (dimensione testo e carattere) salvati solo nel browser;
+- indicatore dell’ultimo aggiornamento, stima dei minuti di lettura e avviso quando i dati diventano obsoleti;
+- link diretti e condivisibili alle singole notizie e navigazione tra articoli nel lettore;
+- anteprime compatte nella home, testo esteso caricato progressivamente da `news.json` nel lettore e cache offline PWA per consultare l’ultima rassegna disponibile;
 - sintesi approfondita per le notizie italiane o traduzione integrale per quelle straniere, sempre su richiesta e con rimando esplicito alla fonte.
 
 ## Criteri editoriali
@@ -37,17 +37,19 @@ Feed e pagine degli articoli condividono il downloader: ogni redirect viene veri
 
 I collegamenti pubblicati devono appartenere ai domini configurati per la testata. Ogni download viene eseguito in un processo separato, terminato allo scadere del budget anche se DNS o lettura rimangono bloccati. Le risoluzioni usate dal trasporto vengono controllate al momento della connessione; sono consentiti solo indirizzi pubblici. I proxy ereditati dall'ambiente sono disabilitati, mentre la verifica del certificato HTTPS resta attiva.
 
-`news.js` include data di generazione, numero di fonti raggiunte e nomi delle fonti fallite. L’interfaccia mostra questi dati e segnala ritardi superiori alle soglie previste. Il pulsante verifica i dati già pubblicati e avvia la raccolta con `POST /api/refresh`, quindi segue lo stato del workflow e attende un timestamp più recente in `news.json` prima di ricaricare la pagina. I collegamenti agli articoli vengono conservati. L’attesa termina dopo 20 minuti con un messaggio in caso di ritardo.
+`news.js` include data di generazione, numero di fonti raggiunte, nomi delle fonti fallite e metadati compatti delle notizie, mentre il testo esteso resta in `news.json` e viene caricato progressivamente dal lettore. L’interfaccia mostra questi dati e segnala ritardi superiori alle soglie previste. Il pulsante verifica i dati già pubblicati e avvia la raccolta con `POST /api/refresh`, quindi segue lo stato del workflow e attende un timestamp più recente in `news.json` prima di ricaricare la pagina. I collegamenti agli articoli vengono conservati. L’attesa termina dopo 20 minuti con un messaggio in caso di ritardo.
 
-Su Vercel serve `GITHUB_REFRESH_TOKEN` come variabile sensibile solo in produzione: token fine-grained limitato a LaGraffa con Actions read/write. Repository, workflow e branch sono fissati sul server. L’API controlla l’origine e riutilizza le raccolte attive; la cronologia GitHub limita gli avvii a uno ogni 15 minuti. Un lock in memoria copre le richieste simultanee nella stessa istanza. Tra istanze resta una breve finestra prima che GitHub mostri il dispatch: la concorrenza del workflow e il controllo del timestamp, dopo il checkout aggiornato di `main`, impediscono raccolte manuali duplicate in quella finestra. Gli aggiornamenti programmati continuano ogni ora al minuto 17.
+Su Vercel serve `GITHUB_REFRESH_TOKEN` come variabile sensibile solo in produzione: token fine-grained limitato a LaGraffa con Actions read/write. Repository, workflow e branch sono fissati sul server. L’API controlla l’origine e riutilizza le raccolte attive; la cronologia GitHub limita gli avvii a uno ogni 30 minuti. Un lock in memoria copre le richieste simultanee nella stessa istanza. Tra istanze resta una breve finestra prima che GitHub mostri il dispatch: la concorrenza del workflow e il controllo del timestamp, dopo il checkout aggiornato di `main`, impediscono raccolte manuali duplicate in quella finestra. Gli aggiornamenti programmati continuano ogni ora al minuto 17 (compatibilmente con la schedulazione GitHub).
 
 ## Sintesi AI e sicurezza
 
-L’API accetta esclusivamente l’ID di una notizia presente nel `news.json` generato. Titolo, fonte e testo vengono letti lato server, senza valutare JavaScript e impedendo l’uso dell’endpoint con testo arbitrario. Le traduzioni brevi usano DeepL API Free quando `DEEPL_API_KEY` è configurata, altrimenti MyMemory; in questo percorso Groq non viene chiamato. Gli articoli lunghi e le sintesi approfondite continuano a usare Groq. L’output viene rifiutato se è troppo breve, perde troppi dati numerici o contiene metacommenti. Sono inoltre presenti controllo same-origin, validazione stretta del body, rate limiting per IP, timeout dei provider e istruzioni contro prompt injection.
+L’API accetta esclusivamente l’ID di una notizia presente nel `news.json` generato, sia via `GET /api/ai?id=...&v=...` (cacheable al bordo CDN Vercel sulle risposte valide) sia via `POST /api/ai`. Titolo, fonte e testo vengono letti lato server, senza valutare JavaScript e impedendo l’uso dell’endpoint con testo arbitrario. Le traduzioni brevi usano DeepL API Free quando `DEEPL_API_KEY` è configurata, altrimenti MyMemory (con supporto opzionale a `MYMEMORY_EMAIL` per estendere la quota gratuita giornaliera); in questo percorso Groq non viene chiamato. Gli articoli lunghi e le sintesi approfondite continuano a usare Groq, con troncamento per paragrafi sulle sintesi estese e traduzione sequenziale a blocchi sugli articoli stranieri lunghi per restare entro i limiti di token al minuto del piano gratuito. L’output viene rifiutato se è troppo breve, perde troppi dati numerici o contiene metacommenti. Sono inoltre presenti controllo same-origin, validazione stretta dei parametri, rate limiting per IP, timeout dei provider e istruzioni contro prompt injection.
 
-Il modello configurato è `openai/gpt-oss-120b` tramite Groq, con ragionamento medio e risposta JSON. Usa la stessa `GROQ_API_KEY`; non richiede una chiave OpenAI. È disponibile nel piano gratuito Groq entro le quote dell’account; il modello non rende gratuito un eventuale account già a pagamento. Le sintesi sono automatiche e possono sbagliare; l’articolo originale resta la fonte autorevole.
+Il modello primario configurato è `openai/gpt-oss-120b` tramite Groq (ragionamento basso e risposta JSON), con fallback automatico su `qwen/qwen3.8-27b` e `openai/gpt-oss-20b` in caso di saturazione delle quote. Usa la stessa `GROQ_API_KEY`; non richiede una chiave OpenAI. Tutti i modelli indicati rientrano nel piano gratuito Groq entro le quote dell’organizzazione; il modello non rende gratuito un eventuale account già a pagamento. Le sintesi sono automatiche e possono sbagliare; l’articolo originale resta la fonte autorevole.
 
-Il limite di 12 richieste per IP ogni 15 minuti è locale a ciascuna istanza della funzione. Non garantisce un budget globale fra istanze o riavvii: prima di affidargli il controllo dei costi, verificare limiti condivisi al bordo o presso il provider. Le intestazioni di origine non autenticano un client non-browser.
+Il limite di 10 richieste per IP ogni 15 minuti è locale a ciascuna istanza della funzione. Non garantisce un budget globale fra istanze o riavvii: prima di affidargli il controllo dei costi, verificare limiti condivisi al bordo o presso il provider. Le intestazioni di origine non autenticano un client non-browser.
+
+I caratteri tipografici (`Newsreader` e `Inter`) sono serviti direttamente dallo stesso dominio senza richieste verso terze parti, rispettando la Content Security Policy stretta. Il Service Worker (`sw.js`) mantiene offline la shell statica e l’ultimo snapshot pubblico senza intercettare le API dinamiche né le richieste `no-store`.
 
 L’audit del 19 ottobre 2026 e i suoi limiti sono riassunti in `SECURITY-AUDIT-2026-10-19.md`.
 
