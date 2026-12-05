@@ -39,7 +39,57 @@
   function formatBody(text) {
     return String(text || '').split(/\n{2,}/).map(cleanText).filter(Boolean).map(function (p) { return '<p>' + escapeHTML(p) + '</p>'; }).join('');
   }
-  function cacheKey(news) { return 'lagraffa-ai-v4-' + news.id + '-' + (typeof NEWS_TIMESTAMP === 'undefined' ? 'current' : NEWS_TIMESTAMP); }
+  var AI_CACHE_PREFIX = 'lagraffa-ai-v5-', AI_CACHE_LEGACY_PREFIX = 'lagraffa-ai-v4-', AI_CACHE_MAX = 30;
+  function hashArticleContent(news) {
+    if (news && typeof news.body_hash === 'string' && /^[a-f0-9]{8}$/.test(news.body_hash)) return news.body_hash;
+    var input = String((news && news.title) || '') + '\n' + String((news && (news.body || news.summary)) || '');
+    var hash = 2166136261;
+    for (var i = 0; i < input.length; i += 1) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return ('00000000' + (hash >>> 0).toString(16)).slice(-8);
+  }
+  function cacheKey(news) { return AI_CACHE_PREFIX + news.id + '-' + hashArticleContent(news); }
+  function pruneAiCache(maxEntries) {
+    try {
+      var keys = [], entries = [];
+      for (var i = 0; i < localStorage.length; i += 1) keys.push(localStorage.key(i));
+      keys.forEach(function (key) {
+        if (!key) return;
+        if (key.indexOf(AI_CACHE_LEGACY_PREFIX) === 0) { localStorage.removeItem(key); return; }
+        if (key.indexOf(AI_CACHE_PREFIX) === 0) {
+          var savedAt = 0;
+          try {
+            var item = JSON.parse(localStorage.getItem(key) || 'null');
+            if (item && typeof item.savedAt === 'number') savedAt = item.savedAt;
+          } catch (_) { savedAt = 0; }
+          entries.push({ key: key, savedAt: savedAt });
+        }
+      });
+      if (entries.length > maxEntries) {
+        entries.sort(function (a, b) { return a.savedAt - b.savedAt; });
+        for (var j = 0; j < entries.length - maxEntries; j += 1) localStorage.removeItem(entries[j].key);
+      }
+    } catch (_) { /* storage non disponibile */ }
+  }
+  function readAiCache(news) {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(cacheKey(news)) || 'null');
+      if (parsed && typeof parsed === 'object' && validGeneratedContent(parsed.data)) return parsed.data;
+      return validGeneratedContent(parsed) ? parsed : null;
+    } catch (_) { return null; }
+  }
+  function writeAiCache(news, data) {
+    var key = cacheKey(news), payload = JSON.stringify({ savedAt: Date.now(), data: data });
+    try {
+      localStorage.setItem(key, payload);
+      pruneAiCache(AI_CACHE_MAX);
+    } catch (_) {
+      pruneAiCache(Math.min(10, AI_CACHE_MAX));
+      try { localStorage.setItem(key, payload); } catch (_ignored) { /* cache facoltativa */ }
+    }
+  }
   function safeExternalUrl(value) {
     try { var parsed = new URL(String(value || '')); return parsed.protocol === 'https:' ? parsed.href : ''; }
     catch (_) { return ''; }
@@ -198,9 +248,8 @@
     modalDisclosure.textContent = news.content_status === 'full'
       ? 'Modalità lettura: testo esteso estratto dalla pagina pubblica dell’editore e ripulito dagli elementi di navigazione. Per citazioni e impaginazione fa sempre fede la fonte originale.'
       : 'La fonte non rende disponibile un testo esteso leggibile: qui è mostrata la sintesi completa del feed. Apri l’articolo originale per tutti i dettagli.';
-    var cached;
-    try { cached = JSON.parse(localStorage.getItem(cacheKey(news)) || 'null'); } catch (_) { cached = null; }
-    if (validGeneratedContent(cached)) { aiContent = cached; translateBtn.textContent = news.language === 'it' ? '✨ Mostra sintesi AI' : '✨ Mostra traduzione'; }
+    var cached = readAiCache(news);
+    if (cached) { aiContent = cached; translateBtn.textContent = news.language === 'it' ? '✨ Mostra sintesi AI' : '✨ Mostra traduzione'; }
     else { translateBtn.textContent = news.language === 'it' ? '✨ Sintesi accurata' : '✨ Traduci integralmente'; }
     translateBtn.hidden = news.language === 'it' && news.content_status !== 'full';
     translateBtn.disabled = false;
@@ -231,14 +280,15 @@
       return;
     }
     var requestedNews = currentModalNews;
+    var aiUrl = '/api/ai?id=' + encodeURIComponent(requestedNews.id) + '&v=' + encodeURIComponent(hashArticleContent(requestedNews));
     translateBtn.disabled = true; translateBtn.textContent = requestedNews.language === 'it' ? '⏳ Sintesi in preparazione…' : '⏳ Traduzione in preparazione…';
-    fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ articleId: requestedNews.id }) })
-      .then(function (response) { return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || 'Servizio non disponibile'); return data; }); })
+    fetch(aiUrl, { method: 'GET', headers: { Accept: 'application/json' } })
+      .then(function (response) { return response.json().catch(function () { return {}; }).then(function (data) { if (!response.ok) throw new Error(data.error || 'Servizio non disponibile'); return data; }); })
       .then(function (data) {
         if (!currentModalNews || currentModalNews.id !== requestedNews.id) return;
         if (!validGeneratedContent(data)) throw new Error('Risposta del servizio non valida');
         aiContent = data; showingAi = true;
-        try { localStorage.setItem(cacheKey(requestedNews), JSON.stringify(data)); } catch (_) { /* cache facoltativa */ }
+        writeAiCache(requestedNews, data);
         setModalContent(requestedNews, data); translateBtn.textContent = '↩ Mostra testo originale'; translateBtn.disabled = false;
       })
       .catch(function (error) { translateBtn.textContent = '✨ Riprova'; translateBtn.disabled = false; showToast(error.message || 'Elaborazione non disponibile.'); });

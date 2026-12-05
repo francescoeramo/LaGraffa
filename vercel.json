@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/ai.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/refresh.js": {
       "maxDuration": 30
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/refresh",
       "headers": [
         {
           "key": "Cache-Control",
