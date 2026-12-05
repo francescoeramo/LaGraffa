@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="description" content="LaGraffa: notizie selezionate e contestualizzate, con priorità alle fonti italiane affidabili." />
-  <meta name="theme-color" content="#c0392b" />
+  <meta name="theme-color" content="#f7f4ee" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="it_IT" />
   <meta property="og:site_name" content="LaGraffa" />
@@ -23,74 +23,98 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="preload" href="fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   <title>LaGraffa &mdash; Notizie con contesto</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <script src="theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <a class="skip-link" href="#newsContent">Vai alle notizie</a>
   <header class="header">
     <div class="header-inner">
-      <a class="logo" href="/" aria-label="LaGraffa, pagina iniziale">LaGraffa<span aria-hidden="true">.</span></a>
-      <nav class="nav-cats" id="navCats" aria-label="Categorie">
-        <button class="cat-btn active" data-cat="all" aria-pressed="true">Tutto</button>
-        <button class="cat-btn" data-cat="politica-italiana" aria-pressed="false">Italia</button>
-        <button class="cat-btn" data-cat="geopolitica" aria-pressed="false">Mondo</button>
-        <button class="cat-btn" data-cat="conflitti" aria-pressed="false">Conflitti</button>
-        <button class="cat-btn" data-cat="ai" aria-pressed="false">Tecnologia</button>
-        <button class="cat-btn" data-cat="economia-tech" aria-pressed="false">Economia</button>
-        <button class="cat-btn" data-cat="preferiti" aria-pressed="false">&#9733; Preferiti</button>
-        <button class="cat-btn" data-cat="leggi-dopo" aria-pressed="false">&#9200; Leggi dopo</button>
-      </nav>
+      <div class="header-brand">
+        <a class="logo" href="/" aria-label="LaGraffa, pagina iniziale">LaGraffa<span aria-hidden="true">.</span></a>
+        <time class="today-date" id="todayDate"></time>
+      </div>
       <div class="header-right">
-        <span class="refresh-timer" id="refreshTimer">Verifica aggiornamento…</span>
-        <button class="refresh-btn" id="refreshBtn" title="Aggiorna le notizie" aria-label="Aggiorna le notizie">&#8635;</button>
-        <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema">&#127769;</button>
-        <button class="menu-toggle" id="menuToggle" aria-label="Menu categorie" aria-controls="mobileNav" aria-expanded="false">&#9776;</button>
+        <span class="refresh-timer" id="refreshTimer">Verifica aggiornamento</span>
+        <button class="icon-btn refresh-btn" id="refreshBtn" type="button" title="Aggiorna le notizie" aria-label="Aggiorna le notizie">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Usa tema scuro">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
       </div>
     </div>
-    <nav class="mobile-nav" id="mobileNav" aria-label="Categorie mobile" hidden>
-      <button class="cat-btn active" data-cat="all" aria-pressed="true">Tutto</button>
-      <button class="cat-btn" data-cat="politica-italiana" aria-pressed="false">Italia</button>
-      <button class="cat-btn" data-cat="geopolitica" aria-pressed="false">Mondo</button>
-      <button class="cat-btn" data-cat="conflitti" aria-pressed="false">Conflitti</button>
-      <button class="cat-btn" data-cat="ai" aria-pressed="false">Tecnologia</button>
-      <button class="cat-btn" data-cat="economia-tech" aria-pressed="false">Economia</button>
-      <button class="cat-btn" data-cat="preferiti" aria-pressed="false">&#9733; Preferiti</button>
-      <button class="cat-btn" data-cat="leggi-dopo" aria-pressed="false">&#9200; Leggi dopo</button>
-    </nav>
+    <div class="header-nav-bar">
+      <nav class="nav-cats" id="navCats" aria-label="Categorie">
+        <button class="cat-btn active" type="button" data-cat="all" aria-pressed="true">Tutto</button>
+        <button class="cat-btn" type="button" data-cat="politica-italiana" aria-pressed="false">Italia</button>
+        <button class="cat-btn" type="button" data-cat="geopolitica" aria-pressed="false">Mondo</button>
+        <button class="cat-btn" type="button" data-cat="conflitti" aria-pressed="false">Conflitti</button>
+        <button class="cat-btn" type="button" data-cat="ai" aria-pressed="false">Tecnologia</button>
+        <button class="cat-btn" type="button" data-cat="economia-tech" aria-pressed="false">Economia</button>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <button class="cat-btn cat-btn-saved" type="button" data-cat="preferiti" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Preferiti</span>
+          <span class="cat-count" id="favCount" hidden></span>
+        </button>
+        <button class="cat-btn cat-btn-saved" type="button" data-cat="leggi-dopo" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          <span>Leggi dopo</span>
+          <span class="cat-count" id="laterCount" hidden></span>
+        </button>
+      </nav>
+    </div>
     <div class="feed-status" id="feedStatus" role="status" aria-live="polite"></div>
   </header>
 
   <main id="newsContent">
-    <section class="hero-section" id="heroSection">
-      <div class="hero-inner">
-        <div class="hero-label">In evidenza</div>
-        <h1 class="hero-title" id="heroTitle"></h1>
-        <p class="hero-summary" id="heroSummary"></p>
-        <div class="hero-meta">
-          <span class="hero-cat" id="heroCat"></span>
-          <span class="hero-time" id="heroTime"></span>
-          <span class="hero-source" id="heroSource"></span>
-        </div>
-        <div class="hero-actions">
-          <button class="hero-read-btn" id="heroReadBtn">Leggi di pi&ugrave;</button>
-        </div>
-      </div>
-      <div class="hero-read-indicator" id="heroReadIndicator" hidden>
-        <span class="check-circle">&#10003;</span> Gi&agrave; letta
+    <section class="hero-section" id="heroSection" aria-label="Notizia di apertura">
+      <div class="hero-layout">
+        <article class="hero-lead">
+          <div class="hero-meta">
+            <span class="hero-cat-wrap" id="heroCatWrap">
+              <span class="cat-dot" id="heroCatDot" aria-hidden="true"></span>
+              <span class="hero-cat" id="heroCat"></span>
+            </span>
+            <span class="hero-source" id="heroSource"></span>
+            <span class="hero-time" id="heroTime"></span>
+            <span class="hero-read-time" id="heroReadTime"></span>
+            <span class="hero-read-indicator" id="heroReadIndicator" hidden>
+              <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              <span>Letta</span>
+            </span>
+          </div>
+          <h1 class="hero-title" id="heroTitle"></h1>
+          <p class="hero-summary" id="heroSummary"></p>
+          <div class="hero-actions">
+            <button class="btn-primary hero-read-btn" id="heroReadBtn" type="button">Leggi articolo</button>
+            <button class="btn-secondary hero-later-btn" id="heroLaterBtn" type="button" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <span>Leggi dopo</span>
+            </button>
+          </div>
+        </article>
+        <aside class="hero-side" id="heroSide" aria-label="In breve">
+          <h2 class="hero-side-title">In breve</h2>
+          <ul class="hero-side-list" id="heroSideList"></ul>
+        </aside>
       </div>
     </section>
 
     <section class="news-grid-section" aria-labelledby="sectionTitle">
       <div class="section-heading">
-        <p class="section-kicker" id="sectionKicker">Panoramica</p>
         <h2 id="sectionTitle">Le notizie da seguire</h2>
-        <p id="sectionDescription">Una selezione verificabile, ordinata per freschezza e pertinenza.</p>
+        <p id="sectionDescription">Una selezione ordinata per freschezza, rilevanza e varietà delle fonti</p>
       </div>
       <form class="news-tools" id="newsTools" role="search">
         <label class="search-field" for="searchInput">
           <span class="sr-only">Cerca nelle notizie</span>
-          <input id="searchInput" type="search" placeholder="Cerca titolo, testo o fonte…" autocomplete="off" />
+          <svg class="search-icon icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="search" placeholder="Cerca titolo o fonte" autocomplete="off" />
         </label>
         <label>
           <span class="sr-only">Filtra per fonte</span>
@@ -134,35 +158,76 @@
     </div>
   </footer>
 
-  <!-- Modal -->
+  <!-- Modal Reader View -->
   <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDisclosure" aria-hidden="true">
     <div class="modal" id="modal">
+      <div class="modal-progress" aria-hidden="true"><div class="modal-progress-bar" id="modalProgressBar"></div></div>
       <div class="modal-header">
-        <button class="modal-close" id="modalClose" aria-label="Chiudi">&#10005;</button>
+        <div class="modal-header-left">
+          <button class="icon-btn modal-close" id="modalClose" type="button" aria-label="Chiudi">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+          <div class="reader-controls" role="group" aria-label="Preferenze di lettura">
+            <button class="reader-ctrl-btn" id="fontDecBtn" type="button" aria-label="Riduci testo" title="Testo più piccolo">A&minus;</button>
+            <button class="reader-ctrl-btn" id="fontIncBtn" type="button" aria-label="Ingrandisci testo" title="Testo più grande">A+</button>
+            <button class="reader-ctrl-btn" id="fontFaceBtn" type="button" aria-pressed="false" title="Cambia carattere tra lineare e graziato">Serif</button>
+          </div>
+        </div>
         <div class="modal-header-actions">
-          <button class="translate-btn" id="translateBtn" hidden>&#10024; Sintesi AI in italiano</button>
-          <button class="share-btn" id="shareBtn" aria-label="Condividi notizia" title="Condividi">&#8599;</button>
-          <button class="later-btn" id="modalLaterBtn" aria-label="Leggi dopo" title="Leggi dopo">&#9200;</button>
-          <button class="fav-btn" id="modalFavBtn" aria-label="Aggiungi ai preferiti" title="Aggiungi ai preferiti">&#9733;</button>
+          <button class="translate-btn" id="translateBtn" type="button" hidden></button>
+          <button class="icon-btn share-btn" id="shareBtn" type="button" aria-label="Condividi notizia" title="Condividi">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </button>
+          <button class="icon-btn later-btn" id="modalLaterBtn" type="button" aria-label="Leggi dopo" title="Leggi dopo">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          </button>
+          <button class="icon-btn fav-btn" id="modalFavBtn" type="button" aria-label="Aggiungi ai preferiti" title="Aggiungi ai preferiti">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
         </div>
       </div>
-      <div class="modal-cat" id="modalCat"></div>
-      <h2 class="modal-title" id="modalTitle"></h2>
-      <div class="modal-meta">
-        <span id="modalSource"></span>
-        <span id="modalTime"></span>
+      <div class="modal-scroll" id="modalScroll">
+        <div class="modal-article">
+          <div class="modal-cat-row" id="modalCat"></div>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <div class="modal-meta">
+            <span id="modalSource"></span>
+            <span id="modalTime"></span>
+            <span id="modalReadTime"></span>
+          </div>
+          <div class="modal-ai-banner" id="modalAiBanner" hidden></div>
+          <div class="modal-skeleton" id="modalSkeleton" hidden aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="modal-body" id="modalBody" data-reader-size="md"></div>
+          <div class="modal-sources-block" id="modalSourcesBlock"></div>
+          <div class="modal-related-block" id="modalRelatedBlock" hidden></div>
+          <p class="modal-disclosure" id="modalDisclosure">Caricamento informazioni sulla modalità di lettura</p>
+          <div class="modal-footer-nav">
+            <a class="modal-link" id="modalLink" href="#" target="_blank" rel="noopener noreferrer">
+              <span>Leggi l&rsquo;articolo originale</span>
+              <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            </a>
+            <div class="modal-nav-arrows">
+              <button class="modal-nav-btn" id="modalPrevBtn" type="button" aria-label="Notizia precedente">
+                <kbd aria-hidden="true">&larr;</kbd>
+                <span>Precedente</span>
+              </button>
+              <button class="modal-nav-btn" id="modalNextBtn" type="button" aria-label="Notizia successiva">
+                <span>Successiva</span>
+                <kbd aria-hidden="true">&rarr;</kbd>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="modal-body" id="modalBody"></div>
-      <div class="modal-sources-block" id="modalSourcesBlock"></div>
-      <p class="modal-disclosure" id="modalDisclosure">Caricamento informazioni sulla modalità di lettura…</p>
-      <a class="modal-link" id="modalLink" href="#" target="_blank" rel="noopener noreferrer">Leggi l&rsquo;articolo originale &rarr;</a>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script src="news.js?t=1796471349"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
   <script src="refresh.js?v=1"></script>
 </body>
 </html>

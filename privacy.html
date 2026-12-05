@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="robots" content="noindex,follow" />
-  <meta name="theme-color" content="#c0392b" />
+  <meta name="theme-color" content="#f7f4ee" />
   <title>Privacy e note legali — LaGraffa</title>
   <link rel="canonical" href="https://lagraffa.vercel.app/privacy.html" />
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="preload" href="fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <header class="header legal-header">
@@ -21,9 +24,8 @@
   </header>
 
   <main class="legal-page">
-    <p class="section-label">Trasparenza</p>
     <h1>Privacy e note legali</h1>
-    <p class="legal-updated">Ultimo aggiornamento: 3 agosto 2026</p>
+    <p class="legal-updated">Ultimo aggiornamento: 5 dicembre 2026</p>
 
     <section>
       <h2>Gestore del progetto</h2>
@@ -32,13 +34,13 @@
 
     <section>
       <h2>Dati salvati nel browser</h2>
-      <p>Preferiti, articoli letti, coda “Leggi dopo”, tema e testi elaborati vengono conservati nel local storage del dispositivo. LaGraffa non li invia al proprio server e l’utente può cancellarli eliminando i dati del sito dal browser.</p>
+      <p>Preferiti, articoli letti, coda “Leggi dopo”, tema, preferenze tipografiche del lettore e testi AI già generati vengono conservati esclusivamente nel local storage del dispositivo. LaGraffa non li invia al proprio server e l’utente può cancellarli eliminando i dati del sito dal browser.</p>
     </section>
 
     <section>
       <h2>Dati tecnici e servizi esterni</h2>
       <p>L’hosting e le funzioni server possono trattare indirizzo IP, data e ora, intestazioni tecniche e identificativo della notizia per erogare il servizio, prevenire abusi e applicare il limite di richieste. Il contatore applicativo associato all’IP conserva eventi per circa 15 minuti; eventuali log della piattaforma seguono le impostazioni e i tempi del fornitore di hosting.</p>
-      <p>Solo quando l’utente richiede una traduzione o una sintesi, il testo pubblico della notizia viene inviato dal server a Groq, DeepL o MyMemory. Non viene inviato testo scritto dall’utente. Questi fornitori possono trattare i dati tecnici secondo le proprie informative e, in base alla loro infrastruttura, anche fuori dallo Spazio economico europeo.</p>
+      <p>Solo quando l’utente richiede una traduzione o una sintesi, il testo pubblico della notizia viene inviato server-side a Groq, DeepL o MyMemory. Non viene inviato testo scritto dall’utente. Per ridurre le chiamate ripetute verso i fornitori AI, le risposte su articoli pubblici possono essere memorizzate temporaneamente nella cache CDN della piattaforma. Quando l’utente richiede un aggiornamento manuale della rassegna, il server interroga e avvia il workflow GitHub Actions del repository pubblico. Questi fornitori possono trattare i dati tecnici secondo le proprie informative e, in base alla loro infrastruttura, anche fuori dallo Spazio economico europeo.</p>
     </section>
 
     <section>
@@ -48,8 +50,8 @@
     </section>
 
     <section>
-      <h2>Cookie e collegamenti esterni</h2>
-      <p>LaGraffa non utilizza cookie pubblicitari, strumenti di profilazione o font caricati da servizi esterni. I collegamenti agli editori e a GitHub portano a siti autonomi, soggetti alle rispettive informative.</p>
+      <h2>Cookie, font e collegamenti esterni</h2>
+      <p>LaGraffa non utilizza cookie pubblicitari, strumenti di profilazione o servizi esterni di tracciamento. I caratteri tipografici sono ospitati direttamente sullo stesso dominio, senza richieste verso server font di terze parti. I collegamenti agli editori e a GitHub portano a siti autonomi, soggetti alle rispettive informative.</p>
     </section>
 
     <section>
