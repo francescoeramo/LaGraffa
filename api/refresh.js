@@ -1,7 +1,7 @@
 /* Fixed workflow only: credentials never leave this function. */
 const API = 'https://api.github.com/repos/francescoeramo/LaGraffa';
 const WORKFLOW = 'fetch_news.yml';
-const COOLDOWN_MS = 15 * 60 * 1000;
+const COOLDOWN_MS = 30 * 60 * 1000;
 const PUBLISHED_AT = Number(require('../news.json').timestamp) * 1000;
 let starting = null;
 let pendingUntil = 0;

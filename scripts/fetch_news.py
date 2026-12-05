@@ -32,7 +32,7 @@ RSS_SOURCES = [
     {"name": "Pagella Politica", "url": "https://pagellapolitica.it/feed.xml",                              "cat": "politica-italiana"},
     {"name": "Valigia Blu",      "url": "https://www.valigiablu.it/feed/",                                   "cat": "politica-italiana"},
     {"name": "Internazionale",   "url": "https://www.internazionale.it/subscribe/opinioni/",                  "cat": "geopolitica"},
-    {"name": "Limes",            "url": "https://www.limesonline.com/rss",                                  "cat": "geopolitica"},
+    {"name": "Limes",            "url": "https://www.limesonline.com/rss/",                                 "cat": "geopolitica"},
     {"name": "BBC World",        "url": "https://feeds.bbci.co.uk/news/world/rss.xml",                       "cat": "geopolitica"},
     {"name": "The Guardian",     "url": "https://www.theguardian.com/world/rss",                             "cat": "geopolitica"},
     {"name": "Deutsche Welle",   "url": "https://rss.dw.com/rdf/rss-en-world",                               "cat": "geopolitica"},
@@ -174,6 +174,9 @@ PREVIEW_MAX_CHARS = 560
 MIN_USABLE_PREVIEW_CHARS = 220
 MAX_ARTICLE_CHARS = 50000
 ARTICLE_FETCH_WORKERS = 6
+RSS_FETCH_WORKERS = 6
+MAX_RELATED_SOURCES = 3
+MAX_SKIP_AGE_SECONDS = 75 * 60
 MAX_DOWNLOAD_BYTES = 5_000_000
 MAX_REDIRECTS = 5
 MIN_TOTAL_ARTICLES = 10
@@ -481,19 +484,56 @@ def content_tokens(item):
         if token not in STOPWORDS
     }
 
-def is_duplicate(item, selected):
+def compute_reading_time(text):
+    words = len(str(text or "").split())
+    return max(1, round(words / 220))
+
+
+def compute_body_hash(title, body):
+    payload = f"{title or ''}\n{body or ''}".encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:8]
+
+
+def is_analysis_article(item):
+    return item.get("source") in REQUESTED_PUBLISHERS or int(item.get("reading_time") or 1) >= 5
+
+
+def find_duplicate(item, selected):
     item_url = canonical_url(item["url"])
     item_tokens = content_tokens(item)
     for existing in selected:
         if item_url and item_url == canonical_url(existing["url"]):
-            return True
+            return existing
         other_tokens = content_tokens(existing)
         union = item_tokens | other_tokens
         similarity = len(item_tokens & other_tokens) / len(union) if union else 0
         threshold = 0.55 if item["source"] == existing["source"] else 0.72
         if similarity >= threshold:
-            return True
-    return False
+            return existing
+    return None
+
+
+def is_duplicate(item, selected):
+    return find_duplicate(item, selected) is not None
+
+
+def attach_related_source(existing, candidate):
+    if not existing or not candidate:
+        return False
+    source = str(candidate.get("source") or "").strip()
+    if not source or source == existing.get("source"):
+        return False
+    url = canonical_url(candidate.get("url"))
+    if not url or not url.startswith("https://") or not is_allowed_publisher_url(url, source):
+        return False
+    related = existing.setdefault("related_sources", [])
+    if len(related) >= MAX_RELATED_SOURCES or any(entry.get("source") == source for entry in related):
+        return False
+    title = clean_html(candidate.get("title", ""))[:200]
+    if not title:
+        return False
+    related.append({"source": source, "url": url, "title": title})
+    return True
 
 def is_low_value(title, summary):
     text = f"{title} {summary}".lower()
@@ -602,32 +642,52 @@ def enrich_selected_articles(result):
                 item["content_status"] = "feed"
             item["preview"] = build_preview(item["summary"], item["body"])
     for category, category_items in result.items():
-        result[category] = [
+        filtered_items = [
             item for item in category_items
             if item["content_status"] == "full" or len(item["preview"]) >= MIN_USABLE_PREVIEW_CHARS
         ]
+        for item in filtered_items:
+            item["reading_time"] = compute_reading_time(item["body"])
+            item["body_hash"] = compute_body_hash(item["title"], item["body"])
+            item["is_analysis"] = is_analysis_article(item)
+            item.setdefault("related_sources", [])
+        result[category] = filtered_items
     return full_count
+
+
+def fetch_source_entries(source):
+    try:
+        response = fetch_public_document(source["url"], source["name"])
+        if response is None:
+            raise ValueError("feed non consentito o troppo grande")
+        feed = feedparser.parse(response.content)
+        entries = feed.entries[:40]  # leggi piu' voci per avere piu' scelta
+        if not entries:
+            raise ValueError("feed senza articoli")
+        return entries, None
+    except Exception as exc:
+        return None, str(exc)
+
 
 def fetch_all():
     buckets = {cat: [] for cat in KEYWORDS}
     successful_sources, failed_sources = [], []
-    for source in RSS_SOURCES:
+    with ThreadPoolExecutor(max_workers=min(RSS_FETCH_WORKERS, max(1, len(RSS_SOURCES)))) as executor:
+        future_by_index = {
+            index: executor.submit(fetch_source_entries, source)
+            for index, source in enumerate(RSS_SOURCES)
+        }
+        fetched_results = [future_by_index[index].result() for index in range(len(RSS_SOURCES))]
+
+    for source, (entries, err) in zip(RSS_SOURCES, fetched_results):
         print(f"  Fetching {source['name']}...")
         max_age = ANALYSIS_MAX_AGE_HOURS if source["name"] in REQUESTED_PUBLISHERS else MAX_AGE_HOURS
         cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age)
-        try:
-            response = fetch_public_document(source["url"], source["name"])
-            if response is None:
-                raise ValueError("feed non consentito o troppo grande")
-            feed = feedparser.parse(response.content)
-            entries = feed.entries[:40]  # leggi piu' voci per avere piu' scelta
-            if not entries:
-                raise ValueError("feed senza articoli")
-            successful_sources.append(source["name"])
-        except Exception as e:
-            print(f"    ERRORE: {e}")
+        if err is not None:
+            print(f"    ERRORE: {err}")
             failed_sources.append(source["name"])
             continue
+        successful_sources.append(source["name"])
 
         for entry in entries:
             pub_dt = get_pub_dt(entry)
@@ -674,7 +734,13 @@ def fetch_all():
         # limite per testata per non trasformare la rassegna nel feed di un editore.
         for item in sorted(items, key=lambda x: (x["pub_ts"], x["score"], x["italian_priority"]), reverse=True):
             source = item["source"]
-            if item["id"] not in seen and not is_duplicate(item, unique) and source_counts.get(source, 0) < MAX_PER_SOURCE:
+            if item["id"] in seen:
+                continue
+            duplicate = find_duplicate(item, unique)
+            if duplicate is not None:
+                attach_related_source(duplicate, item)
+                continue
+            if source_counts.get(source, 0) < MAX_PER_SOURCE:
                 seen.add(item["id"])
                 unique.append(item)
                 source_counts[source] = source_counts.get(source, 0) + 1
@@ -716,6 +782,10 @@ def generate_news_js(buckets, ts, meta):
     lines.append("const NEWS = [")
     for cat, items in buckets.items():
         for item in items:
+            body_hash = item.get("body_hash") or compute_body_hash(item["title"], item["body"])
+            reading_time = int(item.get("reading_time") or compute_reading_time(item["body"]))
+            is_analysis = bool(item.get("is_analysis", False))
+            related_sources = list(item.get("related_sources") or [])
             lines.append("  {")
             lines.append(f"    id: {js_string(item['id'])},")
             lines.append(f"    cat: {js_string(cat)},")
@@ -724,6 +794,10 @@ def generate_news_js(buckets, ts, meta):
             lines.append(f"    summary: {js_string(item['summary'])},")
             lines.append(f"    preview: {js_string(item['preview'])},")
             lines.append(f"    body: {js_string(item['body'])},")
+            lines.append(f"    body_hash: {js_string(body_hash)},")
+            lines.append(f"    reading_time: {reading_time},")
+            lines.append(f"    is_analysis: {'true' if is_analysis else 'false'},")
+            lines.append("    related_sources: " + json.dumps(related_sources, ensure_ascii=False) + ",")
             lines.append(f"    content_status: {js_string(item['content_status'])},")
             lines.append(f"    source: {js_string(item['source'])},")
             lines.append(f"    url: {js_string(item['url'])},")
@@ -733,7 +807,7 @@ def generate_news_js(buckets, ts, meta):
             lines.append(f"    language: {js_string(item['language'])},")
             lines.append(f"    score: {item['score']},")
             lines.append("  },")
-    lines.append("];")    
+    lines.append("];")
     return "\n".join(lines) + "\n"
 
 def generate_news_json(buckets, ts, meta):
@@ -748,12 +822,63 @@ def generate_news_json(buckets, ts, meta):
             article = {field: item[field] for field in public_fields}
             article["cat"] = category
             article["categories"] = item.get("categories", [category])
+            article["body_hash"] = item.get("body_hash") or compute_body_hash(item["title"], item["body"])
+            article["reading_time"] = int(item.get("reading_time") or compute_reading_time(item["body"]))
+            article["is_analysis"] = bool(item.get("is_analysis", False))
+            article["related_sources"] = list(item.get("related_sources") or [])
             articles.append(article)
     return json.dumps(
         {"timestamp": ts, "meta": meta, "articles": articles},
         ensure_ascii=False,
         separators=(",", ":"),
     ) + "\n"
+
+
+def dataset_signature(articles):
+    signature = []
+    for item in articles:
+        related = tuple(sorted(
+            str(ref.get("source") or "")
+            for ref in (item.get("related_sources") or [])
+            if isinstance(ref, dict)
+        ))
+        body_hash = item.get("body_hash") or compute_body_hash(item.get("title", ""), item.get("body", ""))
+        signature.append((
+            str(item.get("id") or ""),
+            str(item.get("cat") or ""),
+            str(body_hash),
+            str(item.get("content_status") or ""),
+            related,
+        ))
+    signature.sort()
+    return signature
+
+
+def should_skip_write(existing_json_path, buckets, meta, now_ts, max_skip_age=MAX_SKIP_AGE_SECONDS):
+    path = Path(existing_json_path)
+    try:
+        prev = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return False
+    if not isinstance(prev, dict) or not isinstance(prev.get("articles"), list):
+        return False
+    try:
+        prev_ts = float(prev.get("timestamp", 0))
+    except (ValueError, TypeError):
+        return False
+    if now_ts - prev_ts >= max_skip_age:
+        return False
+    prev_meta = prev.get("meta") if isinstance(prev.get("meta"), dict) else {}
+    if list(prev_meta.get("failed_sources") or []) != list(meta.get("failed_sources") or []):
+        return False
+    new_articles = []
+    for category, items in buckets.items():
+        for item in items:
+            entry = dict(item)
+            entry["cat"] = category
+            new_articles.append(entry)
+    return dataset_signature(prev["articles"]) == dataset_signature(new_articles)
+
 
 def update_index_html(ts):
     index_path = ROOT / "index.html"
@@ -775,6 +900,9 @@ if __name__ == "__main__":
     print(f"Articoli raccolti: {total}")
     for cat, items in buckets.items():
         print(f"  {cat}: {len(items)}")
+    if should_skip_write(ROOT / "news.json", buckets, meta, ts):
+        print("Dataset invariato e recente: nessun aggiornamento file.")
+        sys.exit(0)
     js = generate_news_js(buckets, ts, meta)
     out_path = ROOT / "news.js"
     out_path.write_text(js, encoding="utf-8")

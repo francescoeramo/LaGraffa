@@ -52,7 +52,7 @@ test('an active collection is reused and recent attempts are throttled', () => s
   let res = response(); await handler(req(), res); assert.equal(res.data.status, 'running');
   current = run({ created_at: new Date().toISOString() });
   res = response(); await handler(req(), res);
-  assert.equal(res.code, 429); assert.equal(res.data.retryAfter, 900); assert.equal(res.headers['Retry-After'], '900');
+  assert.equal(res.code, 429); assert.equal(res.data.retryAfter, 1800); assert.equal(res.headers['Retry-After'], '1800');
 }));
 test('status polling ignores old runs, reports failures, and caches provider reads', () => setup(async handler => {
   let count = 0;

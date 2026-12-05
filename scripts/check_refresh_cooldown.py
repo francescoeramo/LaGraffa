@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def should_collect(event, timestamp, now):
-    return event != "workflow_dispatch" or now - float(timestamp) >= 15 * 60
+    return event != "workflow_dispatch" or now - float(timestamp) >= 30 * 60
 
 
 if __name__ == "__main__":
@@ -15,4 +15,4 @@ if __name__ == "__main__":
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         output.write(f"collect={'true' if collect else 'false'}\n")
     if not collect:
-        print("Raccolta manuale saltata: dati aggiornati da meno di 15 minuti.")
+        print("Raccolta manuale saltata: dati aggiornati da meno di 30 minuti.")
