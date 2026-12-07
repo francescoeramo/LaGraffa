@@ -38,7 +38,7 @@ jobs:
         id: cooldown
         run: python3 scripts/check_refresh_cooldown.py
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         if: steps.cooldown.outputs.collect == 'true' && github.event_name == 'push'
         with:
           node-version-file: '.node-version'
